@@ -28,11 +28,13 @@ export default function ShowcasePage() {
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
   
   const categories = [
-    { name: 'All', icon: null },
+    { name: 'All', img: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=100&h=100&fit=crop' },
     { name: 'UI/UX Desain', img: 'https://images.unsplash.com/photo-1586717791821-3f44a563dc4c?w=100&h=100&fit=crop' },
     { name: 'Editing Video', img: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=100&h=100&fit=crop' },
     { name: 'Coding', img: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=100&h=100&fit=crop' },
     { name: 'Hosting', img: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc51?w=100&h=100&fit=crop' },
+    { name: 'Digital Marketing', img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=100&h=100&fit=crop' },
+    { name: 'Content Creation', img: 'https://images.unsplash.com/photo-1492724441997-5dc865305da7?w=100&h=100&fit=crop' },
   ];
 
   // Form state
@@ -45,6 +47,40 @@ export default function ShowcasePage() {
     link: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
+  const [selectedPortfolio, setSelectedPortfolio] = useState<Portfolio | null>(null);
+  const [orderNote, setOrderNote] = useState('');
+
+  const handleOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentUser || !selectedPortfolio) return;
+    
+    setIsSubmitting(true);
+    try {
+      await addDoc(collection(db, 'orders'), {
+        portfolioId: selectedPortfolio.id,
+        portfolioTitle: selectedPortfolio.title,
+        sellerId: selectedPortfolio.userId,
+        sellerName: selectedPortfolio.userName,
+        buyerId: currentUser.uid,
+        buyerName: currentUser.displayName || 'Anonymous',
+        buyerEmail: currentUser.email,
+        price: selectedPortfolio.price || 'N/A',
+        note: orderNote,
+        status: 'pending',
+        createdAt: serverTimestamp()
+      });
+      setIsOrderModalOpen(false);
+      setOrderNote('');
+      setSelectedPortfolio(null);
+      alert('Pesanan berhasil dikirim! Penjual akan segera menghubungi Anda.');
+    } catch (error) {
+      console.error('Error placing order:', error);
+      alert('Gagal mengirim pesanan. Silakan coba lagi.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
@@ -125,74 +161,12 @@ export default function ShowcasePage() {
             />
           </div>
           {currentUser && (
-            <div className="flex gap-2">
-              <button 
-                onClick={() => setIsModalOpen(true)}
-                className="flex items-center gap-2 px-6 py-3 bg-primary text-on-primary rounded-xl font-bold shadow-lg hover:scale-105 active:scale-95 transition-all"
-              >
-                <Plus className="w-5 h-5" /> Tambah Portofolio
-              </button>
-              <button 
-                onClick={async () => {
-                  if (!currentUser || isSubmitting) return;
-                  setIsSubmitting(true);
-                  const samples = [
-                    {
-                      title: 'Jasa UI/UX Designer Profesional',
-                      description: 'Desain UI/UX Mobile & Web profesional dengan konsultasi gratis dan jaminan kualitas.',
-                      category: 'UI/UX Desain',
-                      price: 'Rp 150k',
-                      imageUrl: 'https://images.unsplash.com/photo-1586717791821-3f44a563dc4c?auto=format&fit=crop&q=80&w=800',
-                      link: 'https://fastwork.id'
-                    },
-                    {
-                      title: 'Video Editing YouTube & Reels',
-                      description: 'Editing video dinamis dengan motion graphics dan sound design profesional.',
-                      category: 'Editing Video',
-                      price: 'Rp 350k',
-                      imageUrl: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&q=80&w=800',
-                      link: 'https://fastwork.id'
-                    },
-                    {
-                      title: 'Jasa Coding Web & App',
-                      description: 'Pembuatan website custom menggunakan React, Next.js, atau Node.js. Kode bersih dan performa tinggi.',
-                      category: 'Coding',
-                      price: 'Rp 1.5jt',
-                      imageUrl: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&q=80&w=800',
-                      link: 'https://fastwork.id'
-                    },
-                    {
-                      title: 'Managed Cloud Hosting & VPS',
-                      description: 'Setup server, migrasi website, dan optimasi kecepatan hosting. Keamanan terjamin 24/7.',
-                      category: 'Hosting',
-                      price: 'Rp 100k',
-                      imageUrl: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc51?auto=format&fit=crop&q=80&w=800',
-                      link: 'https://fastwork.id'
-                    }
-                  ];
-                  
-                  try {
-                    for (const sample of samples) {
-                      await addDoc(collection(db, 'showcase'), {
-                        ...sample,
-                        userId: currentUser.uid,
-                        userName: 'Fastwork Expert',
-                        userPhoto: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop',
-                        createdAt: serverTimestamp()
-                      });
-                    }
-                    alert('Berhasil menambahkan data sampel sesuai gambar!');
-                  } catch (error) {
-                    console.error('Error seeding data:', error);
-                  } finally {
-                    setIsSubmitting(false);
-                  }
-                }}
-                className="flex items-center gap-2 px-6 py-3 bg-surface-container-high text-primary rounded-xl font-bold hover:bg-surface-container-highest transition-all"
-              >
-                Seed Sample Data
-              </button>
-            </div>
+            <button 
+              onClick={() => setIsModalOpen(true)}
+              className="flex items-center gap-2 px-6 py-3 bg-primary text-on-primary rounded-xl font-bold shadow-lg hover:scale-105 active:scale-95 transition-all w-full md:w-auto justify-center"
+            >
+              <Plus className="w-5 h-5" /> Tambah Portofolio
+            </button>
           )}
         </div>
 
@@ -273,9 +247,19 @@ export default function ShowcasePage() {
                       )}
                       <span className="text-xs font-semibold text-on-surface">{portfolio.userName}</span>
                     </div>
-                    <div className="p-2 bg-surface-container text-on-surface-variant rounded-lg cursor-default">
-                      <ExternalLink className="w-4 h-4" />
-                    </div>
+                    <button 
+                      onClick={() => {
+                        if (!currentUser) {
+                          alert('Silakan login terlebih dahulu untuk melakukan pemesanan.');
+                          return;
+                        }
+                        setSelectedPortfolio(portfolio);
+                        setIsOrderModalOpen(true);
+                      }}
+                      className="px-4 py-2 bg-primary text-on-primary rounded-lg text-xs font-bold hover:bg-primary/90 transition-all active:scale-95"
+                    >
+                      Order Now
+                    </button>
                   </div>
                 </div>
               </motion.div>
@@ -401,6 +385,72 @@ export default function ShowcasePage() {
                     className="w-full py-4 bg-primary text-on-primary rounded-xl font-bold shadow-lg hover:shadow-primary/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Publikasikan Portofolio'}
+                  </button>
+                </form>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Order Modal */}
+      <AnimatePresence>
+        {isOrderModalOpen && selectedPortfolio && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsOrderModalOpen(false)}
+              className="absolute inset-0 bg-on-surface/40 backdrop-blur-sm"
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="relative w-full max-w-lg bg-surface-container-lowest rounded-3xl shadow-2xl overflow-hidden"
+            >
+              <div className="p-8 space-y-6">
+                <div className="flex justify-between items-center">
+                  <h2 className="text-2xl font-bold text-primary">Konfirmasi Pesanan</h2>
+                  <button onClick={() => setIsOrderModalOpen(false)} className="p-2 hover:bg-surface-container rounded-full transition-colors">
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+                
+                <div className="flex gap-4 p-4 bg-surface-container rounded-2xl">
+                  <img src={selectedPortfolio.imageUrl} alt="" className="w-20 h-20 rounded-xl object-cover" />
+                  <div>
+                    <h3 className="font-bold text-primary">{selectedPortfolio.title}</h3>
+                    <p className="text-sm text-on-surface-variant">{selectedPortfolio.userName}</p>
+                    <p className="text-lg font-black text-secondary mt-1">{selectedPortfolio.price || 'Harga N/A'}</p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleOrder} className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Catatan untuk Penjual</label>
+                    <textarea 
+                      rows={4}
+                      className="w-full px-4 py-3 bg-surface-container rounded-xl border-none focus:ring-2 focus:ring-primary resize-none"
+                      placeholder="Tuliskan detail kebutuhan Anda atau pertanyaan..."
+                      value={orderNote}
+                      onChange={(e) => setOrderNote(e.target.value)}
+                    />
+                  </div>
+                  
+                  <div className="bg-secondary/5 p-4 rounded-xl border border-secondary/10">
+                    <p className="text-xs text-secondary font-medium leading-relaxed">
+                      * Dengan menekan tombol di bawah, Anda akan mengirimkan permintaan pesanan kepada penjual. Penjual akan menghubungi Anda melalui email atau platform ini untuk langkah selanjutnya.
+                    </p>
+                  </div>
+
+                  <button 
+                    disabled={isSubmitting}
+                    type="submit" 
+                    className="w-full py-4 bg-primary text-on-primary rounded-xl font-bold shadow-lg hover:shadow-primary/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Kirim Pesanan Sekarang'}
                   </button>
                 </form>
               </div>

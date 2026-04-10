@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, MapPin, Briefcase, Clock, DollarSign, Filter, ChevronRight, Building2, Star } from 'lucide-react';
+import { Search, MapPin, Briefcase, Clock, DollarSign, Filter, ChevronRight, Building2, Star, Loader2 } from 'lucide-react';
 
 interface Job {
   id: string;
@@ -121,6 +121,34 @@ export default function JobsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedType, setSelectedType] = useState('All');
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [isApplying, setIsApplying] = useState(false);
+  const [applicationForm, setApplicationForm] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    portfolio: '',
+    coverLetter: ''
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleApply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    
+    // Simulate API call
+    setTimeout(() => {
+      alert(`Lamaran Anda untuk posisi ${selectedJob?.title} di ${selectedJob?.company} telah berhasil dikirim!`);
+      setIsApplying(false);
+      setIsSubmitting(false);
+      setApplicationForm({
+        fullName: '',
+        email: '',
+        phone: '',
+        portfolio: '',
+        coverLetter: ''
+      });
+    }, 1500);
+  };
 
   const filteredJobs = JOBS_DATA.filter(job => {
     const matchesSearch = job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -327,7 +355,10 @@ export default function JobsPage() {
                   </div>
                 </div>
 
-                <button className="w-full py-4 bg-primary text-on-primary rounded-xl font-bold text-lg shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2">
+                <button 
+                  onClick={() => setIsApplying(true)}
+                  className="w-full py-4 bg-primary text-on-primary rounded-xl font-bold text-lg shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2"
+                >
                   Lamar Sekarang <ChevronRight className="w-5 h-5" />
                 </button>
                 
@@ -356,6 +387,152 @@ export default function JobsPage() {
           </div>
         </div>
       </div>
+
+      {/* Application Modal */}
+      <AnimatePresence>
+        {isApplying && selectedJob && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsApplying(false)}
+              className="absolute inset-0 bg-on-surface/40 backdrop-blur-sm"
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="relative w-full max-w-2xl bg-surface-container-lowest rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto"
+            >
+              <div className="p-8 space-y-8">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h2 className="text-2xl font-bold text-primary">Formulir Lamaran</h2>
+                    <p className="text-on-surface-variant font-medium">{selectedJob.title} @ {selectedJob.company}</p>
+                  </div>
+                  <button onClick={() => setIsApplying(false)} className="p-2 hover:bg-surface-container rounded-full transition-colors">
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+
+                <form onSubmit={handleApply} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Nama Lengkap</label>
+                    <input 
+                      required
+                      type="text" 
+                      className="w-full px-4 py-3 bg-surface-container rounded-xl border-none focus:ring-2 focus:ring-primary"
+                      placeholder="Masukkan nama lengkap"
+                      value={applicationForm.fullName}
+                      onChange={(e) => setApplicationForm({...applicationForm, fullName: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Email</label>
+                    <input 
+                      required
+                      type="email" 
+                      className="w-full px-4 py-3 bg-surface-container rounded-xl border-none focus:ring-2 focus:ring-primary"
+                      placeholder="email@contoh.com"
+                      value={applicationForm.email}
+                      onChange={(e) => setApplicationForm({...applicationForm, email: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Nomor Telepon</label>
+                    <input 
+                      required
+                      type="tel" 
+                      className="w-full px-4 py-3 bg-surface-container rounded-xl border-none focus:ring-2 focus:ring-primary"
+                      placeholder="0812..."
+                      value={applicationForm.phone}
+                      onChange={(e) => setApplicationForm({...applicationForm, phone: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Link Portofolio</label>
+                    <input 
+                      type="url" 
+                      className="w-full px-4 py-3 bg-surface-container rounded-xl border-none focus:ring-2 focus:ring-primary"
+                      placeholder="https://behance.net/..."
+                      value={applicationForm.portfolio}
+                      onChange={(e) => setApplicationForm({...applicationForm, portfolio: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="md:col-span-2 space-y-1">
+                    <label className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Pesan / Cover Letter</label>
+                    <textarea 
+                      required
+                      rows={4}
+                      className="w-full px-4 py-3 bg-surface-container rounded-xl border-none focus:ring-2 focus:ring-primary resize-none"
+                      placeholder="Ceritakan mengapa Anda cocok untuk posisi ini..."
+                      value={applicationForm.coverLetter}
+                      onChange={(e) => setApplicationForm({...applicationForm, coverLetter: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="md:col-span-2 space-y-1">
+                    <label className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Unggah CV (PDF)</label>
+                    <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-outline-variant border-dashed rounded-xl hover:border-primary transition-colors cursor-pointer">
+                      <div className="space-y-1 text-center">
+                        <div className="flex text-sm text-on-surface-variant">
+                          <label className="relative cursor-pointer bg-transparent rounded-md font-medium text-primary hover:text-primary/80">
+                            <span>Upload a file</span>
+                            <input type="file" className="sr-only" accept=".pdf" />
+                          </label>
+                          <p className="pl-1">or drag and drop</p>
+                        </div>
+                        <p className="text-xs text-on-surface-variant/60">PDF up to 10MB</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-2 pt-4">
+                    <button 
+                      disabled={isSubmitting}
+                      type="submit" 
+                      className="w-full py-4 bg-primary text-on-primary rounded-xl font-bold shadow-lg hover:shadow-primary/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" /> Mengirim Lamaran...
+                        </>
+                      ) : (
+                        'Kirim Lamaran Pekerjaan'
+                      )}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
+  );
+}
+
+function X(props: any) {
+  return (
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
   );
 }
