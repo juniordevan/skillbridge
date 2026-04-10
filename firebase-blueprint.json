@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user information and their career progress.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique ID of the user." },
+        "displayName": { "type": "string", "description": "The user's full name." },
+        "email": { "type": "string", "format": "email", "description": "The user's email address." },
+        "photoURL": { "type": "string", "description": "URL to the user's profile picture." },
+        "role": { "type": "string", "enum": ["user", "admin"], "description": "The user's role in the system." },
+        "currentPath": { "type": "string", "description": "The active career path (e.g., 'Digital Marketing Specialist')." },
+        "overallProgress": { "type": "number", "description": "Overall progress percentage (0-100)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "SimulationResult": {
+      "title": "Simulation Result",
+      "description": "Stores the outcome of a completed simulation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The ID of the user who performed the simulation." },
+        "scenarioId": { "type": "string", "description": "The ID of the simulation scenario." },
+        "score": { "type": "number", "description": "The score achieved." },
+        "feedback": { "type": "string", "description": "AI-generated feedback for the user." },
+        "skillsAssessed": {
+          "type": "object",
+          "properties": {
+            "strategy": { "type": "number" },
+            "analytics": { "type": "number" },
+            "ads": { "type": "number" },
+            "seo": { "type": "number" },
+            "content": { "type": "number" }
+          }
+        },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scenarioId", "score"]
+    },
+    "LearningModule": {
+      "title": "Learning Module",
+      "description": "A module in a learning path.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "duration": { "type": "string" },
+        "order": { "type": "number" }
+      }
+    },
+    "Portfolio": {
+      "title": "Portfolio",
+      "description": "A user's work or service portfolio item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "category": { "type": "string" },
+        "price": { "type": "string", "description": "Starting price or rate for the service." },
+        "link": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "description"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Private user profile data."
+    },
+    "/users/{userId}/simulations/{simulationId}": {
+      "schema": "SimulationResult",
+      "description": "History of simulations for a specific user."
+    },
+    "/showcase/{portfolioId}": {
+      "schema": "Portfolio",
+      "description": "Public portfolio items for the showcase."
+    }
+  }
+}
